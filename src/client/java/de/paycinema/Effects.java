@@ -4,6 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 import java.util.Random;
 
@@ -33,46 +35,49 @@ final class Effects {
         if (variant == 0) {
             accent = 0x9FF6FF;
             slogan = "REALITÄT ZERBROCHEN";
-            g.fillGradient(-30, -30, w + 30, h + 30, argb(fade, 0x020818), argb(fade, 0x0B3A66));
-            for (int i = 0; i < 22; i++) {                 // Kristallsaeulen
-                float x = r.nextFloat() * w, height = h * (0.2f + r.nextFloat() * 0.6f);
-                line(g, x, h + 10, x + r.nextFloat() * 60 - 30, h - height * clamp(a * 2),
-                        6 + r.nextInt(14), argb(0.35f * fade, 0x55BBFF));
+            background(g, 0, w, h, a, fade);
+            float size = 125 * u * clamp(a * 4) * (1 + 0.03f * (float) Math.sin(t * 4));
+            float bob = (float) Math.sin(t * 2) * 4 * u;
+            tex(g, "glow", cx, cy - 62 * u + bob, size * 2.6f, size * 2.6f, 0, argb(0.7f * fade, 0x66CCFF));
+            tex(g, "diamond" + ((int) (t * 14) % 12), cx, cy - 62 * u + bob, size * 1.15f, size * 1.15f, 0, argb(fade, 0xFFFFFF));
+            for (int i = 0; i < 6; i++) {                  // Funkeln
+                float blink = Math.max(0, (float) Math.sin(t * 6 + i * 1.7f));
+                float x = cx + (float) Math.cos(i * 1.05f) * size * 0.45f;
+                float y = cy - 62 * u + bob + (float) Math.sin(i * 1.05f) * size * 0.3f;
+                tex(g, "ray", x, y, 5 * u, 34 * u * blink, 0, argb(fade, 0xFFFFFF));
+                tex(g, "ray", x, y, 5 * u, 34 * u * blink, 1.5708f, argb(fade, 0xFFFFFF));
             }
-            diamond(g, cx, cy - 62 * u, 52 * u * clamp(a * 4), t, fade);
         } else if (variant == 1) {
             accent = 0xFFA020;
             slogan = "DER TITAN ZAHLT";
-            g.fill(-30, -30, w + 30, h + 30, argb(0.7f * fade, 0x1A0800));
-            for (int i = 0; i < 14; i++) {                 // Lavarisse
-                float x = cx, y = h * 0.82f;
-                double dir = i * Math.PI * 2 / 14;
-                for (int s = 0; s < 6; s++) {
-                    float nx = x + (float) Math.cos(dir) * w / 12f * clamp(a * 2) + r.nextInt(17) - 8;
-                    float ny = y + (float) Math.sin(dir) * h / 24f * clamp(a * 2) + r.nextInt(11) - 5;
-                    line(g, x, y, nx, ny, 3, argb(fade, 0xFF6A00));
-                    x = nx;
-                    y = ny;
-                }
-            }
+            background(g, 1, w, h, a, fade);
             float drop = clamp(a / 0.35f);                 // zwei Riesenfaeuste
-            fist(g, (int) (w * 0.02f), (int) (-h * 0.5f + drop * drop * h * 0.95f), (int) (70 * u), fade);
-            fist(g, (int) (w * 0.98f - 70 * u), (int) (-h * 0.7f + drop * drop * h * 1.15f), (int) (70 * u), fade);
+            float fs = 170 * u, fy = -fs + drop * drop * drop * (h * 0.72f + fs);
+            for (int side = 0; side < 2; side++) {
+                float x = side == 0 ? w * 0.13f : w * 0.87f;
+                tex(g, "fist", x, fy - fs * 0.85f, fs * 0.9f, fs, 0, argb(fade, 0x777777));   // Arm
+                tex(g, "fist", x, fy, fs, fs, side == 0 ? -0.12f : 0.12f, argb(fade, 0xFFFFFF));
+                if (drop >= 1) tex(g, "glow", x, fy + fs * 0.45f, fs * 2.4f, fs, 0, argb(0.8f * fade, 0xFF7A10));
+            }
+            for (int i = 0; i < 70; i++) {                 // aufsteigende Glut
+                float x = r.nextFloat() * w, speed = 25 + r.nextFloat() * 70;
+                float y = h - ((r.nextFloat() * h + t * speed) % h);
+                float sz = 3 + r.nextFloat() * 7;
+                tex(g, "glow", x + (float) Math.sin(t * 2 + i) * 8, y, sz, sz, 0, argb(fade * y / h, 0xFFB040));
+            }
         } else {
             accent = 0xFFD24A;
             slogan = "ZEIT IST GELD";
-            g.fill(-30, -30, w + 30, h + 30, argb(0.92f * fade, 0x140E08));
-            gear(g, w * 0.08f, h * 0.2f, 55 * u, t, fade);
-            gear(g, w * 0.92f, h * 0.8f, 70 * u, -t * 0.7f, fade);
+            background(g, 2, w, h, a, fade);
+            String cog = "gear" + ((int) (t * 16) % 8);
+            float g1 = 150 * u, g2 = 200 * u;
+            tex(g, cog, w * 0.08f + 5, h * 0.2f + 7, g1, g1, 0, argb(0.5f * fade, 0));
+            tex(g, cog, w * 0.08f, h * 0.2f, g1, g1, 0, argb(fade, 0xFFFFFF));
+            tex(g, cog, w * 0.92f, h * 0.8f, g2, g2, 0, argb(fade, 0xFFFFFF));
+            tex(g, cog, w * 0.9f, h * 0.15f, g1 * 0.6f, g1 * 0.6f, 0, argb(fade, 0xAAAAAA));
             float rad = 112 * u * clamp(a * 2.5f);
-            circle(g, cx, cy, rad + 7 * u, argb(fade, 0xC8962E));
-            circle(g, cx, cy, rad, argb(fade, 0x10246B));
-            for (int i = 0; i < 12; i++) {                 // Ziffernstriche
-                double d = i * Math.PI / 6;
-                line(g, cx + (float) Math.cos(d) * rad * 0.82f, cy + (float) Math.sin(d) * rad * 0.82f,
-                        cx + (float) Math.cos(d) * rad * 0.95f, cy + (float) Math.sin(d) * rad * 0.95f,
-                        3, argb(fade, 0xFFD24A));
-            }
+            tex(g, "glow", cx, cy, rad * 4, rad * 4, 0, argb(0.5f * fade, 0xFFC040));
+            tex(g, "clock", cx, cy, rad * 2.15f, rad * 2.15f, 0, argb(fade, 0xFFFFFF));
             line(g, cx, cy, cx + (float) Math.cos(t * 5) * rad * 0.75f, cy + (float) Math.sin(t * 5) * rad * 0.75f,
                     3, argb(fade, 0xFFE9A0));
             line(g, cx, cy, cx + (float) Math.cos(t * 0.8f) * rad * 0.5f, cy + (float) Math.sin(t * 0.8f) * rad * 0.5f,
@@ -87,12 +92,18 @@ final class Effects {
             PlayerFaceRenderer.draw(g, info.getSkin(), (int) cx - head / 2, (int) (cy - 62 * u) - head / 2, head);
         }
 
+        tex(g, "vignette", cx, cy, w, h, 0, argb(fade, 0xFFFFFF));
+        for (int i = 0; i < 12; i++) {
+            double d = i * Math.PI / 6 + t * 0.25;
+            float len = h * 0.9f;
+            tex(g, "ray", cx + (float) Math.sin(d) * len / 2, cy - (float) Math.cos(d) * len / 2,
+                    70 * u, len, (float) d, argb(0.13f * fade, accent));
+        }
+        tex(g, "glow", cx, cy, 330 * u, 130 * u, 0, argb(0.55f * fade, accent));
+
         // Riesiger 3D-Betrag, Name und Spruch
         float slam = 1 + 3 * (1 - clamp(a / 0.25f));
-        for (int i = 4; i >= 0; i--) {
-            int c = i == 0 ? accent : (accent >> 1) & 0x7F7F7F;
-            text(g, "$" + amount, cx + i * 1.5f * u, cy + 2 * u + i * 1.5f * u, 6 * u * slam, argb(fade, c));
-        }
+        amount3d(g, variant == 0 ? "ice" : "gold", "$" + amount, cx, cy + 4 * u, 62 * u * slam, w * 0.92f, fade);
         if (a > 0.4f) {
             int half = (int) (95 * u);
             g.fill((int) cx - half, (int) (cy + 36 * u), (int) cx + half, (int) (cy + 64 * u), argb(0.8f * fade, 0));
@@ -136,45 +147,48 @@ final class Effects {
         g.pose().popMatrix();
     }
 
-    private static void circle(GuiGraphics g, float cx, float cy, float rad, int color) {
-        for (int y = (int) -rad; y <= rad; y++) {
-            int half = (int) Math.sqrt(Math.max(0, rad * rad - y * y));
-            g.fill((int) cx - half, (int) cy + y, (int) cx + half, (int) cy + y + 1, color);
+    private static final String GLYPHS = "0123456789$.,KMBT";
+    private static final int[] ADVANCE = {108, 96, 99, 102, 110, 101, 105, 102, 104, 106, 101, 48, 56, 132, 140, 109, 120};
+
+    private static void amount3d(GuiGraphics g, String sheet, String s, float cx, float cy, float height, float maxWidth, float fade) {
+        s = s.toUpperCase(java.util.Locale.ROOT);
+        int total = 0;
+        for (char c : s.toCharArray()) {
+            int i = GLYPHS.indexOf(c);
+            if (i >= 0) total += ADVANCE[i];
         }
+        float scale = height / 224f;
+        if (total * scale > maxWidth) scale = maxWidth / total;
+        Identifier id = Identifier.fromNamespaceAndPath("paycinema", "textures/" + sheet + ".png");
+        g.pose().pushMatrix();
+        g.pose().translate(cx, cy);
+        g.pose().scale(scale, scale);
+        int x = -total / 2;
+        for (char c : s.toCharArray()) {
+            int i = GLYPHS.indexOf(c);
+            if (i < 0) continue;
+            g.blit(RenderPipelines.GUI_TEXTURED, id, x + ADVANCE[i] / 2 - 88, -112, i * 176f, 0f, 176, 224,
+                    176 * 17, 224, argb(fade, 0xFFFFFF));
+            x += ADVANCE[i];
+        }
+        g.pose().popMatrix();
     }
 
-    private static void diamond(GuiGraphics g, float cx, float cy, float rad, float t, float fade) {
-        int[] rainbow = {0x66E0FF, 0xB58CFF, 0xFF8AD8, 0xFFE27A, 0x7DFFB0, 0x4FA8FF};
-        int top = (int) (-rad * 0.6f);
-        for (int y = top; y < rad; y++) {
-            float half = y < 0 ? rad * (1 + y / (rad * 1.5f)) : rad * (1 - y / rad);
-            for (int i = 0; i < 6; i++) {
-                int x1 = (int) (cx - half + i * half / 3), x2 = (int) (cx - half + (i + 1) * half / 3);
-                int c = rainbow[Math.floorMod(i + (int) (t * 5) + (y < 0 ? 0 : 3), 6)];
-                g.fill(x1, (int) cy + y, x2, (int) cy + y + 1, argb(fade, c));
-            }
-        }
+    private static void background(GuiGraphics g, int i, int w, int h, float a, float fade) {
+        float zoom = 1.08f + a * 0.015f;                   // langsame Kamerafahrt
+        float width = Math.max(w, h * 16 / 9f) * zoom;
+        tex(g, "bg" + i, w / 2f, h / 2f, width, width * 9 / 16f, 0, argb(fade, 0xFFFFFF));
     }
 
-    private static void gear(GuiGraphics g, float cx, float cy, float rad, float angle, float fade) {
-        for (int i = 0; i < 12; i++) {
-            double d = angle + i * Math.PI / 6;
-            line(g, cx, cy, cx + (float) Math.cos(d) * rad * 1.25f, cy + (float) Math.sin(d) * rad * 1.25f,
-                    (int) (rad * 0.25f), argb(fade, 0xD9A62E));
-        }
-        circle(g, cx, cy, rad, argb(fade, 0xD9A62E));
-        circle(g, cx, cy, rad * 0.65f, argb(fade, 0x3A2A0C));
-        circle(g, cx, cy, rad * 0.2f, argb(fade, 0xFFD24A));
-    }
-
-    private static void fist(GuiGraphics g, int x, int y, int s, float fade) {
-        g.fill(x + s / 5, y - s * 3, x + s * 4 / 5, y, argb(fade, 0x6E6660));       // Arm
-        g.fill(x, y, x + s, y + s, argb(fade, 0x8C827A));                          // Faust
-        for (int i = 1; i < 4; i++) {
-            g.fill(x + i * s / 4, y + s / 2, x + i * s / 4 + 2, y + s, argb(fade, 0x3A332E));
-        }
-        g.fill(x, y + s / 2, x + s, y + s / 2 + 3, argb(fade, 0xFF7A10));           // Glut
-        g.fill(x + s / 3, y - s, x + s / 3 + 3, y + s / 3, argb(fade, 0xFF7A10));
+    private static void tex(GuiGraphics g, String name, float x, float y, float width, float height, float angle, int color) {
+        if (width < 1 || height < 1) return;
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().rotate(angle);
+        g.pose().scale(width / 512f, height / 512f);
+        g.blit(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath("paycinema", "textures/" + name + ".png"),
+                -256, -256, 0f, 0f, 512, 512, 512, 512, color);
+        g.pose().popMatrix();
     }
 
     private static float clamp(float f) { return Math.max(0, Math.min(1, f)); }
